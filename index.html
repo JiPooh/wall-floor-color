@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>벽·바닥 색상 맞춰보기</title>
+<style>
+  :root {
+    --bg: #f2f0ea;
+    --surface: #ffffff;
+    --surface-sunken: #eae6de;
+    --text: #232220;
+    --text-muted: #6b6862;
+    --border: #ddd8ce;
+    --accent: #3d5a80;
+    --accent-soft: #dde6ee;
+    --accent-contrast: #ffffff;
+    --danger: #a8432f;
+    --room-wall: #e4ded2;
+    --room-floor: #c9a876;
+    --trim: #f7f5f0;
+    --shadow: 0 1px 2px rgba(30, 26, 20, 0.06), 0 8px 24px rgba(30, 26, 20, 0.07);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1a18;
+      --surface: #242220;
+      --surface-sunken: #1f1d1a;
+      --text: #ede9e2;
+      --text-muted: #9a968e;
+      --border: #3a3733;
+      --accent: #85aed0;
+      --accent-soft: #2b3a47;
+      --accent-contrast: #14202b;
+      --danger: #d98a76;
+      --trim: #e9e5da;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #1b1a18;
+    --surface: #242220;
+    --surface-sunken: #1f1d1a;
+    --text: #ede9e2;
+    --text-muted: #9a968e;
+    --border: #3a3733;
+    --accent: #85aed0;
+    --accent-soft: #2b3a47;
+    --accent-contrast: #14202b;
+    --danger: #d98a76;
+    --trim: #e9e5da;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  :root[data-theme="light"] {
+    --bg: #f2f0ea;
+    --surface: #ffffff;
+    --surface-sunken: #eae6de;
+    --text: #232220;
+    --text-muted: #6b6862;
+    --border: #ddd8ce;
+    --accent: #3d5a80;
+    --accent-soft: #dde6ee;
+    --accent-contrast: #ffffff;
+    --danger: #a8432f;
+    --trim: #f7f5f0;
+    --shadow: 0 1px 2px rgba(30, 26, 20, 0.06), 0 8px 24px rgba(30, 26, 20, 0.07);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Apple SD Gothic Neo",
+      "Microsoft YaHei", "Malgun Gothic", "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+
+  .page {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+  }
+
+  header { margin-bottom: 28px; }
+
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .header-text { min-width: 0; }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 6px;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+
+  .sub {
+    color: var(--text-muted);
+    font-size: 14.5px;
+    margin: 0;
+    max-width: 60ch;
+  }
+
+  .lang-switch {
+    display: flex;
+    gap: 2px;
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    flex: none;
+  }
+
+  .lang-btn {
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .lang-btn:hover:not([aria-pressed="true"]) { color: var(--text); }
+  .lang-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .controls { display: flex; flex-direction: column; gap: 22px; }
+
+  .control-group { display: flex; flex-direction: column; gap: 10px; }
+
+  .control-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+
+  .swatch-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: none;
+    border: 1px solid rgba(0,0,0,0.15);
+  }
+
+  .picker-row { display: flex; align-items: center; gap: 10px; }
+
+  input[type="color"] {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: none;
+    cursor: pointer;
+    flex: none;
+  }
+
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 3px; }
+  input[type="color"]::-webkit-color-swatch { border: none; border-radius: 7px; }
+
+  input[type="text"].hex {
+    flex: 1;
+    min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-sunken);
+    color: var(--text);
+  }
+
+  input[type="text"].hex:focus-visible,
+  button:focus-visible,
+  .swatch-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .swatch-btn {
+    aspect-ratio: 1;
+    border-radius: 9px;
+    border: 1px solid rgba(0,0,0,0.12);
+    cursor: pointer;
+    position: relative;
+    padding: 0;
+    transition: transform 0.12s ease;
+  }
+
+  .swatch-btn:hover { transform: scale(1.06); }
+
+  .swatch-btn[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 12px;
+    border: 2px solid var(--accent);
+  }
+
+  .swap-row { display: flex; justify-content: center; margin: -6px 0; }
+
+  .swap-btn {
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .swap-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .save-btn {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border: none;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .save-btn:hover { filter: brightness(1.06); }
+
+  .preview-panel { display: flex; flex-direction: column; gap: 18px; padding: 18px; }
+
+  .room-frame {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface-sunken);
+  }
+
+  .room-frame svg { display: block; width: 100%; height: auto; }
+
+  .gallery-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .gallery-head h2 { font-size: 15px; margin: 0; font-weight: 700; }
+
+  .gallery-hint { font-size: 12.5px; color: var(--text-muted); margin: 4px 0 0; }
+
+  .gallery-actions { display: flex; gap: 8px; flex: none; }
+
+  .ghost-btn {
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ghost-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 12px;
+  }
+
+  .combo-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--surface);
+    text-align: left;
+    padding: 0;
+    position: relative;
+  }
+  .combo-card:hover { border-color: var(--accent); }
+
+  .combo-swatches { height: 64px; display: flex; flex-direction: column; }
+  .combo-swatches div:first-child { flex: 3; }
+  .combo-swatches div:last-child { flex: 2; }
+
+  .combo-remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0,0,0,0.45);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .combo-remove:hover { background: var(--danger); }
+
+  .combo-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 6px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .empty-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .swatch-btn, .save-btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header>
+    <div class="header-top">
+      <div class="header-text">
+        <h1 id="heading">벽과 바닥, 어울리나요?</h1>
+        <p class="sub" id="subtitle">벽 색과 바닥 색을 골라 한 화면에서 비교해보세요. 마음에 드는 조합은 저장해두고 나중에 다시 볼 수 있어요.</p>
+      </div>
+      <div class="lang-switch" role="group" id="langGroup" aria-label="언어 선택">
+        <button type="button" class="lang-btn" data-lang="ko" aria-pressed="true">한국어</button>
+        <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="panel controls">
+      <div class="control-group">
+        <div class="control-label"><span class="swatch-dot" id="dotWall"></span><span id="wallLabelText">벽 색</span></div>
+        <div class="picker-row">
+          <input type="color" id="wallPicker" value="#e4ded2" aria-label="벽 색 선택">
+          <input type="text" class="hex" id="wallHex" value="#E4DED2" aria-label="벽 색 16진수 코드" spellcheck="false">
+        </div>
+        <div class="preset-grid" id="wallPresets"></div>
+      </div>
+
+      <div class="swap-row">
+        <button class="swap-btn" id="swapBtn" title="벽/바닥 색 서로 바꾸기" aria-label="벽과 바닥 색 서로 바꾸기">⇄</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span class="swatch-dot" id="dotFloor"></span><span id="floorLabelText">바닥 색</span></div>
+        <div class="picker-row">
+          <input type="color" id="floorPicker" value="#c9a876" aria-label="바닥 색 선택">
+          <input type="text" class="hex" id="floorHex" value="#C9A876" aria-label="바닥 색 16진수 코드" spellcheck="false">
+        </div>
+        <div class="preset-grid" id="floorPresets"></div>
+      </div>
+
+      <button class="save-btn" id="saveBtn">이 조합 저장하기</button>
+    </div>
+
+    <div class="panel preview-panel">
+      <div class="room-frame">
+        <svg id="roomSvg" viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="벽 색과 바닥 색을 적용한 방 미리보기">
+          <rect x="0" y="0" width="960" height="380" style="fill:var(--room-wall)"></rect>
+
+          <rect x="70" y="70" width="150" height="190" fill="#8f887c" opacity="0.35"></rect>
+          <rect x="70" y="70" width="150" height="190" fill="none" stroke="var(--trim)" stroke-width="10"></rect>
+
+          <rect x="670" y="55" width="220" height="240" fill="none" stroke="var(--trim)" stroke-width="10"></rect>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#bcd4e6"></stop>
+            <stop offset="100%" stop-color="#e4eef4"></stop>
+          </linearGradient>
+          <rect x="675" y="60" width="210" height="230" fill="url(#sky)"></rect>
+          <line x1="780" y1="60" x2="780" y2="290" stroke="var(--trim)" stroke-width="6"></line>
+          <line x1="675" y1="175" x2="885" y2="175" stroke="var(--trim)" stroke-width="6"></line>
+
+          <rect x="0" y="368" width="960" height="12" style="fill:var(--trim)"></rect>
+          <rect x="0" y="368" width="960" height="3" fill="#000000" opacity="0.08"></rect>
+
+          <rect x="0" y="380" width="960" height="220" style="fill:var(--room-floor)"></rect>
+          <g stroke="#000000" stroke-opacity="0.08" stroke-width="2">
+            <line x1="80" y1="380" x2="80" y2="600"></line>
+            <line x1="180" y1="380" x2="180" y2="600"></line>
+            <line x1="280" y1="380" x2="280" y2="600"></line>
+            <line x1="380" y1="380" x2="380" y2="600"></line>
+            <line x1="480" y1="380" x2="480" y2="600"></line>
+            <line x1="580" y1="380" x2="580" y2="600"></line>
+            <line x1="680" y1="380" x2="680" y2="600"></line>
+            <line x1="780" y1="380" x2="780" y2="600"></line>
+            <line x1="880" y1="380" x2="880" y2="600"></line>
+          </g>
+
+          <g id="plant">
+            <rect x="118" y="500" width="46" height="40" rx="4" fill="#8a5a3f"></rect>
+            <circle cx="141" cy="470" r="20" fill="#4c6b47"></circle>
+            <circle cx="122" cy="486" r="16" fill="#537a4c"></circle>
+            <circle cx="160" cy="488" r="16" fill="#45633f"></circle>
+          </g>
+
+          <g id="chair">
+            <rect x="700" y="470" width="120" height="20" rx="6" fill="#3c332a"></rect>
+            <rect x="700" y="400" width="20" height="90" rx="6" fill="#3c332a"></rect>
+            <rect x="700" y="400" width="120" height="20" rx="6" fill="#4a3f33"></rect>
+            <rect x="712" y="490" width="10" height="40" fill="#2a231d"></rect>
+            <rect x="798" y="490" width="10" height="40" fill="#2a231d"></rect>
+          </g>
+        </svg>
+      </div>
+
+      <div>
+        <div class="gallery-head">
+          <div>
+            <h2 id="savedHeading">저장한 조합</h2>
+            <p class="gallery-hint" id="galleryHint">카드를 누르면 다시 불러와요</p>
+          </div>
+          <div class="gallery-actions">
+            <button class="ghost-btn" id="exportBtn" type="button">파일로 저장</button>
+            <button class="ghost-btn" id="importBtn" type="button">파일 불러오기</button>
+            <input type="file" id="importInput" accept="application/json" hidden>
+          </div>
+        </div>
+        <div id="galleryWrap" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STRINGS = {
+    ko: {
+      docTitle: '벽·바닥 색상 맞춰보기',
+      heading: '벽과 바닥, 어울리나요?',
+      subtitle: '벽 색과 바닥 색을 골라 한 화면에서 비교해보세요. 마음에 드는 조합은 저장해두고 나중에 다시 볼 수 있어요.',
+      wallLabel: '벽 색',
+      floorLabel: '바닥 색',
+      wallPickerAria: '벽 색 선택',
+      wallHexAria: '벽 색 16진수 코드',
+      floorPickerAria: '바닥 색 선택',
+      floorHexAria: '바닥 색 16진수 코드',
+      swap: '벽/바닥 색 서로 바꾸기',
+      saveBtn: '이 조합 저장하기',
+      savedHeading: '저장한 조합',
+      galleryHint: '카드를 누르면 다시 불러와요',
+      emptyNote: '아직 저장한 조합이 없어요. 색을 정하고 "이 조합 저장하기"를 눌러보세요.',
+      comboRemove: '이 조합 삭제',
+      comboLoad: (w, f) => `벽 ${w}, 바닥 ${f} 조합 불러오기`,
+      roomAria: '벽 색과 바닥 색을 적용한 방 미리보기',
+      presetSelect: (name) => `${name} 색 선택`,
+      langGroupAria: '언어 선택',
+      exportBtn: '파일로 저장',
+      importBtn: '파일 불러오기',
+      importError: '파일을 불러오지 못했어요. 올바른 JSON 파일인지 확인해주세요.',
+      importDone: (n) => `${n}개 조합을 불러왔어요.`,
+      importEmpty: '새로 추가할 조합이 없었어요. (이미 저장되어 있거나 형식이 올바르지 않아요)',
+    },
+    zh: {
+      docTitle: '墙面·地板颜色搭配',
+      heading: '墙面和地板,搭配得好看吗?',
+      subtitle: '选择墙面和地板的颜色,在同一个画面中比较。喜欢的搭配可以保存下来,以后再查看。',
+      wallLabel: '墙面颜色',
+      floorLabel: '地板颜色',
+      wallPickerAria: '选择墙面颜色',
+      wallHexAria: '墙面颜色十六进制代码',
+      floorPickerAria: '选择地板颜色',
+      floorHexAria: '地板颜色十六进制代码',
+      swap: '交换墙面和地板颜色',
+      saveBtn: '保存这个搭配',
+      savedHeading: '已保存的搭配',
+      galleryHint: '点击卡片即可重新加载',
+      emptyNote: '还没有保存的搭配。选好颜色后点击"保存这个搭配"试试吧。',
+      comboRemove: '删除这个搭配',
+      comboLoad: (w, f) => `加载搭配:墙面 ${w}、地板 ${f}`,
+      roomAria: '应用了墙面和地板颜色的房间预览',
+      presetSelect: (name) => `选择${name}`,
+      langGroupAria: '选择语言',
+      exportBtn: '导出为文件',
+      importBtn: '导入文件',
+      importError: '无法导入文件,请确认是否为正确的 JSON 文件。',
+      importDone: (n) => `已导入 ${n} 个搭配。`,
+      importEmpty: '没有可新增的搭配。(可能已存在,或文件格式不正确)',
+    },
+    en: {
+      docTitle: 'Wall & Floor Color Matcher',
+      heading: 'Do your wall and floor match?',
+      subtitle: 'Pick a wall color and a floor color to compare them side by side. Save combinations you like to revisit later.',
+      wallLabel: 'Wall Color',
+      floorLabel: 'Floor Color',
+      wallPickerAria: 'Choose wall color',
+      wallHexAria: 'Wall color hex code',
+      floorPickerAria: 'Choose floor color',
+      floorHexAria: 'Floor color hex code',
+      swap: 'Swap wall and floor colors',
+      saveBtn: 'Save this combination',
+      savedHeading: 'Saved Combinations',
+      galleryHint: 'Click a card to load it again',
+      emptyNote: 'No saved combinations yet. Pick your colors and click "Save this combination".',
+      comboRemove: 'Delete this combination',
+      comboLoad: (w, f) => `Load combination: wall ${w}, floor ${f}`,
+      roomAria: 'Room preview with the selected wall and floor colors',
+      presetSelect: (name) => `Choose ${name}`,
+      langGroupAria: 'Language',
+      exportBtn: 'Save to file',
+      importBtn: 'Load from file',
+      importError: 'Could not import the file. Please check that it is a valid JSON file.',
+      importDone: (n) => `Imported ${n} combination${n === 1 ? '' : 's'}.`,
+      importEmpty: 'Nothing new to add. (already saved, or the file format was invalid)',
+    },
+  };
+
+  const WALL_PRESETS = [
+    { hex: '#F5F3EE', ko: '화이트', zh: '白色', en: 'White' },
+    { hex: '#D9D3C8', ko: '웜그레이', zh: '暖灰色', en: 'Warm Gray' },
+    { hex: '#C7C0B4', ko: '그레이지', zh: '灰米色', en: 'Greige' },
+    { hex: '#DCDCDA', ko: '라이트그레이', zh: '浅灰色', en: 'Light Gray' },
+    { hex: '#E4DED2', ko: '샌드베이지', zh: '沙米色', en: 'Sand Beige' },
+    { hex: '#8A9A82', ko: '세이지그린', zh: '鼠尾草绿', en: 'Sage Green' },
+    { hex: '#48533F', ko: '딥그린', zh: '深绿色', en: 'Deep Green' },
+    { hex: '#33465A', ko: '네이비', zh: '藏青色', en: 'Navy' },
+  ];
+
+  const FLOOR_PRESETS = [
+    { hex: '#DCC9A6', ko: '화이트오크', zh: '白橡木', en: 'White Oak' },
+    { hex: '#C9A876', ko: '내추럴오크', zh: '天然橡木', en: 'Natural Oak' },
+    { hex: '#B98F55', ko: '허니오크', zh: '蜂蜜橡木', en: 'Honey Oak' },
+    { hex: '#6B4A34', ko: '월넛', zh: '胡桃木', en: 'Walnut' },
+    { hex: '#4A3527', ko: '다크브라운', zh: '深棕色', en: 'Dark Brown' },
+    { hex: '#B8ADA0', ko: '애쉬그레이', zh: '灰白色', en: 'Ash Gray' },
+    { hex: '#4B4844', ko: '차콜타일', zh: '炭灰瓷砖', en: 'Charcoal Tile' },
+    { hex: '#A9A297', ko: '그레이지타일', zh: '灰米瓷砖', en: 'Greige Tile' },
+  ];
+
+  const LANG_KEY = 'wall-floor-lang';
+  let currentLang = localStorage.getItem(LANG_KEY) || 'ko';
+
+  const wallPicker = document.getElementById('wallPicker');
+  const floorPicker = document.getElementById('floorPicker');
+  const wallHex = document.getElementById('wallHex');
+  const floorHex = document.getElementById('floorHex');
+  const dotWall = document.getElementById('dotWall');
+  const dotFloor = document.getElementById('dotFloor');
+  const root = document.documentElement;
+
+  function normalizeHex(v) {
+    v = v.trim();
+    if (!v.startsWith('#')) v = '#' + v;
+    return /^#[0-9A-Fa-f]{6}$/.test(v) ? v.toUpperCase() : null;
+  }
+
+  function setWall(hex, { fromPicker = false } = {}) {
+    root.style.setProperty('--room-wall', hex);
+    dotWall.style.background = hex;
+    if (!fromPicker) wallPicker.value = hex;
+    wallHex.value = hex.toUpperCase();
+    syncPresetSelection('wallPresets', hex);
+  }
+
+  function setFloor(hex, { fromPicker = false } = {}) {
+    root.style.setProperty('--room-floor', hex);
+    dotFloor.style.background = hex;
+    if (!fromPicker) floorPicker.value = hex;
+    floorHex.value = hex.toUpperCase();
+    syncPresetSelection('floorPresets', hex);
+  }
+
+  function syncPresetSelection(containerId, hex) {
+    const container = document.getElementById(containerId);
+    [...container.children].forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.hex.toUpperCase() === hex.toUpperCase() ? 'true' : 'false');
+    });
+  }
+
+  function buildPresets(containerId, list, applyFn) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    const s = STRINGS[currentLang];
+    list.forEach((preset) => {
+      const name = preset[currentLang];
+      const btn = document.createElement('button');
+      btn.className = 'swatch-btn';
+      btn.style.background = preset.hex;
+      btn.dataset.hex = preset.hex;
+      btn.type = 'button';
+      btn.title = `${name} (${preset.hex})`;
+      btn.setAttribute('aria-label', s.presetSelect(name));
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', () => applyFn(preset.hex));
+      container.appendChild(btn);
+    });
+  }
+
+  function rebuildPresets() {
+    buildPresets('wallPresets', WALL_PRESETS, (hex) => setWall(hex));
+    buildPresets('floorPresets', FLOOR_PRESETS, (hex) => setFloor(hex));
+    syncPresetSelection('wallPresets', wallPicker.value);
+    syncPresetSelection('floorPresets', floorPicker.value);
+  }
+
+  wallPicker.addEventListener('input', (e) => setWall(e.target.value, { fromPicker: true }));
+  floorPicker.addEventListener('input', (e) => setFloor(e.target.value, { fromPicker: true }));
+
+  wallHex.addEventListener('change', (e) => {
+    const norm = normalizeHex(e.target.value);
+    if (norm) setWall(norm); else e.target.value = wallPicker.value.toUpperCase();
+  });
+  floorHex.addEventListener('change', (e) => {
+    const norm = normalizeHex(e.target.value);
+    if (norm) setFloor(norm); else e.target.value = floorPicker.value.toUpperCase();
+  });
+
+  document.getElementById('swapBtn').addEventListener('click', () => {
+    const w = wallPicker.value, f = floorPicker.value;
+    setWall(f);
+    setFloor(w);
+  });
+
+  const STORAGE_KEY = 'wall-floor-combos';
+  let combos = [];
+  try { combos = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { combos = []; }
+
+  function renderGallery() {
+    const s = STRINGS[currentLang];
+    const wrap = document.getElementById('galleryWrap');
+    wrap.innerHTML = '';
+    if (combos.length === 0) {
+      const note = document.createElement('div');
+      note.className = 'empty-note';
+      note.textContent = s.emptyNote;
+      wrap.appendChild(note);
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'gallery';
+    combos.forEach((combo) => {
+      const card = document.createElement('button');
+      card.className = 'combo-card';
+      card.type = 'button';
+      card.setAttribute('aria-label', s.comboLoad(combo.wall, combo.floor));
+
+      const swatches = document.createElement('div');
+      swatches.className = 'combo-swatches';
+      const wallDiv = document.createElement('div');
+      wallDiv.style.background = combo.wall;
+      const floorDiv = document.createElement('div');
+      floorDiv.style.background = combo.floor;
+      swatches.appendChild(wallDiv);
+      swatches.appendChild(floorDiv);
+
+      const label = document.createElement('div');
+      label.className = 'combo-label';
+      label.textContent = `${combo.wall} / ${combo.floor}`;
+
+      const remove = document.createElement('button');
+      remove.className = 'combo-remove';
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', s.comboRemove);
+      remove.addEventListener('click', (e) => {
+        e.stopPropagation();
+        combos = combos.filter(c => c.id !== combo.id);
+        persistAndRender();
+      });
+
+      card.appendChild(remove);
+      card.appendChild(swatches);
+      card.appendChild(label);
+      card.addEventListener('click', () => {
+        setWall(combo.wall);
+        setFloor(combo.floor);
+      });
+
+      grid.appendChild(card);
+    });
+    wrap.appendChild(grid);
+  }
+
+  function persistAndRender() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(combos));
+    renderGallery();
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const wall = wallPicker.value.toUpperCase();
+    const floor = floorPicker.value.toUpperCase();
+    if (combos.some(c => c.wall === wall && c.floor === floor)) return;
+    combos.unshift({ id: Date.now(), wall, floor });
+    persistAndRender();
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const data = JSON.stringify(combos.map(({ wall, floor }) => ({ wall, floor })), null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'wall-floor-colors.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  const importInput = document.getElementById('importInput');
+  document.getElementById('importBtn').addEventListener('click', () => importInput.click());
+
+  importInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const s = STRINGS[currentLang];
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed)) throw new Error('not an array');
+        let added = 0;
+        parsed.forEach((item, i) => {
+          const wall = normalizeHex(String(item && item.wall || ''));
+          const floor = normalizeHex(String(item && item.floor || ''));
+          if (!wall || !floor) return;
+          if (combos.some(c => c.wall === wall && c.floor === floor)) return;
+          combos.unshift({ id: Date.now() + i, wall, floor });
+          added++;
+        });
+        persistAndRender();
+        alert(added > 0 ? s.importDone(added) : s.importEmpty);
+      } catch (err) {
+        alert(s.importError);
+      }
+      importInput.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  function applyLanguage(lang) {
+    currentLang = lang;
+    localStorage.setItem(LANG_KEY, lang);
+    const s = STRINGS[lang];
+
+    document.documentElement.lang = lang;
+    document.title = s.docTitle;
+    document.getElementById('heading').textContent = s.heading;
+    document.getElementById('subtitle').textContent = s.subtitle;
+    document.getElementById('wallLabelText').textContent = s.wallLabel;
+    document.getElementById('floorLabelText').textContent = s.floorLabel;
+    wallPicker.setAttribute('aria-label', s.wallPickerAria);
+    wallHex.setAttribute('aria-label', s.wallHexAria);
+    floorPicker.setAttribute('aria-label', s.floorPickerAria);
+    floorHex.setAttribute('aria-label', s.floorHexAria);
+
+    const swapBtn = document.getElementById('swapBtn');
+    swapBtn.title = s.swap;
+    swapBtn.setAttribute('aria-label', s.swap);
+
+    document.getElementById('saveBtn').textContent = s.saveBtn;
+    document.getElementById('savedHeading').textContent = s.savedHeading;
+    document.getElementById('galleryHint').textContent = s.galleryHint;
+    document.getElementById('exportBtn').textContent = s.exportBtn;
+    document.getElementById('importBtn').textContent = s.importBtn;
+    document.getElementById('roomSvg').setAttribute('aria-label', s.roomAria);
+    document.getElementById('langGroup').setAttribute('aria-label', s.langGroupAria);
+
+    [...document.querySelectorAll('.lang-btn')].forEach(btn => {
+      btn.setAttribute('aria-pressed', btn.dataset.lang === lang ? 'true' : 'false');
+    });
+
+    rebuildPresets();
+    renderGallery();
+  }
+
+  [...document.querySelectorAll('.lang-btn')].forEach(btn => {
+    btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+  });
+
+  setWall('#E4DED2');
+  setFloor('#C9A876');
+  applyLanguage(currentLang);
+</script>
+</body>
+</html>
